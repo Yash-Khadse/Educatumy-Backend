@@ -6,10 +6,22 @@ const nodemailer = require("nodemailer");
 // Configure nodemailer transporter (example uses Gmail SMTP)
 const transporter = nodemailer.createTransport({
   service: "gmail",
+  host: "smtp.gmail.com", // or your SMTP host
+  port: 465, // use 465 for secure, 587 for TLS
+  secure: true,
   auth: {
     user: process.env.MAIL_USER, // Your email address
     pass: process.env.MAIL_PASS, // Your email password or app password
   },
+  connectionTimeout: 10000,
+});
+
+transporter.verify(function (error, success) {
+  if (error) {
+    console.error(error);
+  } else {
+    console.log("Server is ready to take messages");
+  }
 });
 
 router.post("/", async (req, res) => {
