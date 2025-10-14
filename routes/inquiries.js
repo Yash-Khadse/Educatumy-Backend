@@ -3,65 +3,68 @@ const Inquiry = require("../models/Inquiry");
 const router = express.Router();
 const nodemailer = require("nodemailer");
 
-// Configure nodemailer transporter (example uses Gmail SMTP)
+// --- 1️⃣ Replace Gmail SMTP with Resend API SMTP ---
 const transporter = nodemailer.createTransport({
-  service: "gmail",
-  host: "smtp.gmail.com", // or your SMTP host
-  port: 465, // use 465 for secure, 587 for TLS
-  secure: true,
+  host: "smtp.resend.com",
+  port: 587, // TLS port (works on Render)
+  secure: false,
   auth: {
-    user: process.env.MAIL_USER, // Your email address
-    pass: process.env.MAIL_PASS, // Your email password or app password
+    user: "resend", // fixed username
+    pass: process.env.RESEND_API_KEY, // store this in Render Environment Variables
   },
-  connectionTimeout: 10000,
 });
 
 transporter.verify(function (error, success) {
   if (error) {
-    console.error(error);
+    console.error("Mail server not ready:", error);
   } else {
-    console.log("Server is ready to take messages");
+    console.log("✅ Mail server is ready to send messages");
   }
 });
 
+// --- 2️⃣ Route handler ---
 router.post("/", async (req, res) => {
   try {
-    const { name, email, message, phone, serviceInterest } = req.body; // <-- added number and service
+    const { name, email, message, phone, serviceInterest } = req.body;
+
     if (!name || !email || !message) {
       return res
         .status(400)
         .json({ success: false, error: "All fields are required." });
     }
+
     const inquiry = new Inquiry({
       name,
       email,
       message,
       phone,
       serviceInterest,
-    }); // <-- add to model if needed
+    });
     await inquiry.save();
 
-    // Send email notification
+    // --- 3️⃣ Send Email via Resend ---
     await transporter.sendMail({
-      from: `"Educatumy Inquiry" <${process.env.MAIL_USER}>`,
-      to: ["shiva.prasad923@gmail.com", "inquiry@educatumy.com"], // <-- Add more recipients here
+      from: "Educatumy <educatumy@gmail.com>", // must be verified sender
+      to: ["shiva.prasad923@gmail.com", "inquiry@educatumy.com"],
       subject: "New Inquiry Received",
       text: `Name: ${name}
 Email: ${email}
 Number: ${phone || "N/A"}
 Service: ${serviceInterest || "N/A"}
 Message: ${message}`,
-      html: `<p><strong>Name:</strong> ${name}</p>
-             <p><strong>Email:</strong> ${email}</p>
-             <p><strong>Number:</strong> ${phone || "N/A"}</p>
-             <p><strong>Service:</strong> ${serviceInterest || "N/A"}</p>
-             <p><strong>Message:</strong><br/>${message}</p>`,
+      html: `
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Number:</strong> ${phone || "N/A"}</p>
+        <p><strong>Service:</strong> ${serviceInterest || "N/A"}</p>
+        <p><strong>Message:</strong><br/>${message}</p>
+      `,
     });
 
     res.json({ success: true, data: inquiry });
   } catch (err) {
+    console.error("❌ Email sending failed:", err);
     res.status(500).json({ success: false, error: "Server error." });
-    console.error(err);
   }
 });
 
