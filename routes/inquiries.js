@@ -1,38 +1,24 @@
 const express = require("express");
 const Inquiry = require("../models/Inquiry");
 const router = express.Router();
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
-// --- 1️⃣ Replace Gmail SMTP with Resend API SMTP ---
-const transporter = nodemailer.createTransport({
-  host: "smtp.resend.com",
-  port: 587, // TLS port (works on Render)
-  secure: false,
-  auth: {
-    user: "resend", // fixed username
-    pass: process.env.RESEND_API_KEY, // store this in Render Environment Variables
-  },
-});
+// Initialize Resend client
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-transporter.verify(function (error, success) {
-  if (error) {
-    console.error("Mail server not ready:", error);
-  } else {
-    console.log("✅ Mail server is ready to send messages");
-  }
-});
-
-// --- 2️⃣ Route handler ---
+// --- Route handler ---
 router.post("/", async (req, res) => {
   try {
     const { name, email, message, phone, serviceInterest } = req.body;
 
+    // Validate fields
     if (!name || !email || !message) {
       return res
         .status(400)
         .json({ success: false, error: "All fields are required." });
     }
 
+    // Save inquiry to MongoDB
     const inquiry = new Inquiry({
       name,
       email,
@@ -42,16 +28,11 @@ router.post("/", async (req, res) => {
     });
     await inquiry.save();
 
-    // --- 3️⃣ Send Email via Resend ---
-    await transporter.sendMail({
-      from: "Educatumy <inquiry@educatumy.com>", // must be verified sender
+    // --- Send Email via Resend API ---
+    const emailResponse = await resend.emails.send({
+      from: "Educatumy <inquiry@educatumy.com>", // must be a verified domain/sender in Resend
       to: ["shiva.prasad923@gmail.com", "shivaprasad@educatumy.com"],
       subject: "New Inquiry Received",
-      text: `Name: ${name}
-Email: ${email}
-Number: ${phone || "N/A"}
-Service: ${serviceInterest || "N/A"}
-Message: ${message}`,
       html: `
         <p><strong>Name:</strong> ${name}</p>
         <p><strong>Email:</strong> ${email}</p>
@@ -61,6 +42,7 @@ Message: ${message}`,
       `,
     });
 
+    console.log("✅ Email sent successfully:", emailResponse);
     res.json({ success: true, data: inquiry });
   } catch (err) {
     console.error("❌ Email sending failed:", err);
