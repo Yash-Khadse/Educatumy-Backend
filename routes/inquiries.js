@@ -44,8 +44,8 @@ router.post("/", async (req, res) => {
 
     // --- 3️⃣ Send Email via Resend ---
     await transporter.sendMail({
-      from: "Educatumy <educatumy@gmail.com>", // must be verified sender
-      to: ["shiva.prasad923@gmail.com", "inquiry@educatumy.com"],
+      from: "Educatumy <inquiry@educatumy.com>", // must be verified sender
+      to: ["shiva.prasad923@gmail.com", "shivaprasad@educatumy.com"],
       subject: "New Inquiry Received",
       text: `Name: ${name}
 Email: ${email}
