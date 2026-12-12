@@ -5,6 +5,7 @@ require("dotenv").config();
 
 const inquiriesRouter = require("./routes/inquiries");
 const servicesRouter = require("./routes/services");
+const internshipsRouter = require("./routes/internships");
 const adminRouter = require("./routes/admin");
 const authRouter = require("./routes/auth");
 
@@ -18,6 +19,7 @@ app.use(express.json());
 // Routes
 app.use("/inquiries", inquiriesRouter);
 app.use("/services", servicesRouter);
+app.use("/internships", internshipsRouter);
 app.use("/admin", adminRouter);
 app.use("/auth", authRouter);
 
