@@ -1,6 +1,7 @@
 const express = require("express");
 const Service = require("../models/Service");
 const Inquiry = require("../models/Inquiry");
+const InternshipApplication = require("../models/InternshipApplication");
 const nodemailer = require("nodemailer");
 const authMiddleware = require("../middleware/auth");
 
@@ -56,6 +57,29 @@ router.get("/inquiries", async (req, res) => {
     res.json({ success: true, data: inquiries });
   } catch (err) {
     res.status(500).json({ success: false, error: "Failed to fetch inquiries." });
+  }
+});
+
+// Get all internship applications (the resume bytes are excluded by the schema)
+router.get("/internships", async (req, res) => {
+  try {
+    const applications = await InternshipApplication.find().sort({ createdAt: -1 });
+    res.json({ success: true, data: applications });
+  } catch (err) {
+    res.status(500).json({ success: false, error: "Failed to fetch applications." });
+  }
+});
+
+// Download an applicant's resume
+router.get("/internships/:id/resume", async (req, res) => {
+  try {
+    const application = await InternshipApplication.findById(req.params.id).select("+resume");
+    if (!application?.resume) {
+      return res.status(404).json({ success: false, error: "Resume not found." });
+    }
+    res.attachment(application.resumeName).send(application.resume);
+  } catch (err) {
+    res.status(500).json({ success: false, error: "Failed to fetch resume." });
   }
 });
 
